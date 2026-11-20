@@ -1,0 +1,130 @@
+# Chạy toàn bộ hệ thống:  docker compose up -d --build
+# Web:            http://localhost:8080
+# MinIO console:  http://localhost:9001   (minioadmin / minioadmin)
+# RabbitMQ UI:    http://localhost:15672  (guest / guest)
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  TZ: UTC
+  PORT: 3333
+  HOST: 0.0.0.0
+  LOG_LEVEL: info
+  APP_KEY: ${APP_KEY:-change-me-to-a-32-char-random-key!!}
+  APP_URL: http://localhost:8080
+  SESSION_DRIVER: cookie
+  CORS_ORIGIN: http://localhost:8080
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+  DB_DATABASE: exam_platform
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  S3_ENDPOINT: http://minio:9000
+  # Trình duyệt tải/upload file trực tiếp qua địa chỉ này
+  S3_PUBLIC_ENDPOINT: http://localhost:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: exam-platform
+  S3_ACCESS_KEY: minioadmin
+  S3_SECRET_KEY: minioadmin
+  S3_FORCE_PATH_STYLE: "true"
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+  OPENSEARCH_URL: http://opensearch:9200
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: exam_platform
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  minio:
+    # minio/minio đã bị gỡ khỏi Docker Hub; dùng bản fork cộng đồng tương thích hoàn toàn
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      # Cho phép trình duyệt từ frontend gọi presigned URL
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+    volumes: [miniodata:/data]
+    ports: ["9000:9000", "9001:9001"]
+
+  opensearch:
+    image: opensearchproject/opensearch:2.17.1
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes: [osdata:/usr/share/opensearch/data]
+    ports: ["9200:9200"]
+    # OpenSearch mất 30-60 giây để khởi động; worker phải đợi nó sẵn sàng
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      retries: 20
+      start_period: 30s
+
+  # Chạy migration + seed dữ liệu demo một lần rồi thoát
+  migrate:
+    build: ./backend
+    command: sh -c "node ace migration:run --force && node ace db:seed"
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: ./backend
+    environment: *backend-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+      rabbitmq: { condition: service_healthy }
+      minio: { condition: service_started }
+      opensearch: { condition: service_healthy }
+    restart: unless-stopped
+    ports: ["3333:3333"]
+
+  # Worker xử lý nền: chuyển đổi tài liệu, import Word, chấm bài, đánh chỉ mục
+  worker:
+    build: ./backend
+    command: node ace queue:work --concurrency=2
+    environment: *backend-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      minio: { condition: service_started }
+      opensearch: { condition: service_healthy }
+    # Tự khởi động lại nếu worker lỗi lúc start (vd. dịch vụ phụ thuộc chưa sẵn sàng)
+    restart: unless-stopped
+    deploy:
+      replicas: 1
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  miniodata:
+  osdata:
