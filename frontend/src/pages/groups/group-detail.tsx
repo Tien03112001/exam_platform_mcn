@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Label } from '@/components/ui/label'
 
 export default function GroupDetailPage() {
   const { id } = useParams()
@@ -34,7 +35,7 @@ export default function GroupDetailPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Nhóm / Lớp', to: '/groups' }, { label: group.name }]} backTo="/groups"
         title={group.name}
         description={group.description ?? undefined}
         actions={
@@ -115,14 +116,14 @@ function AddMembersDialog({ groupId, role, existing, onClose }: { groupId: numbe
         <Input placeholder="Tìm theo tên hoặc email" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="max-h-80 space-y-1 overflow-y-auto">
           {data?.data.filter((u) => !existing.has(u.id)).map((u) => (
-            <label key={u.id} className="flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-accent">
+            <Label key={u.id} className="cursor-pointer gap-3 rounded-md p-2 font-normal leading-normal hover:bg-accent">
               <Checkbox
                 checked={selected.includes(u.id)}
                 onCheckedChange={(v) => setSelected(v ? [...selected, u.id] : selected.filter((x) => x !== u.id))}
               />
               <div className="text-sm"><div>{u.fullName}</div><div className="text-xs text-muted-foreground">{u.email}</div></div>
               {!u.isActive && <Badge variant="outline">Đã khóa</Badge>}
-            </label>
+            </Label>
           ))}
         </div>
         <DialogFooter><Button disabled={!selected.length || add.isPending} onClick={() => add.mutate()}>Thêm {selected.length}</Button></DialogFooter>

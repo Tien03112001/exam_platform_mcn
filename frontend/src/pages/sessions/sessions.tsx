@@ -5,12 +5,12 @@ import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { DocumentItem, Exam, Group } from '@/lib/types'
-import { formatDateTime, toLocalInput } from '@/lib/utils'
+import { SELECT_ANY, formatDateTime, fromSelectValue, toLocalInput, toSelectValue } from '@/lib/utils'
 import { EmptyState, Field, PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
@@ -29,7 +29,7 @@ export default function SessionsPage() {
   const { data, isLoading } = useQuery({ queryKey: ['sessions'], queryFn: () => api.get<{ data: SessionRow[] }>('/sessions') })
   return (
     <div>
-      <PageHeader title="Kỳ thi" description="Giao đề cho nhóm, theo dõi trực tiếp, chấm bài và xem báo cáo" actions={<Button onClick={() => setOpen(true)}><Plus /> Tổ chức kỳ thi</Button>} />
+      <PageHeader breadcrumbs={[{ label: 'Kỳ thi' }]} title="Kỳ thi" description="Giao đề cho nhóm, theo dõi trực tiếp, chấm bài và xem báo cáo" actions={<Button onClick={() => setOpen(true)}><Plus /> Tổ chức kỳ thi</Button>} />
       {!isLoading && data?.data.length === 0 && <EmptyState>Chưa có kỳ thi.</EmptyState>}
       <div className="grid gap-3">
         {data?.data.map((s) => (
@@ -94,26 +94,33 @@ function CreateSessionDialog({ onClose }: { onClose: () => void }) {
         <div className="grid gap-3">
           <Field label="Tên kỳ thi"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
           <Field label="Đề thi">
-            <NativeSelect value={form.examId} onChange={(e) => setForm({ ...form, examId: e.target.value })}>
-              <option value="">— Chọn đề —</option>
-              {exams.data?.data.filter((e) => e.status === 'published').map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-            </NativeSelect>
+            <Select value={form.examId} onValueChange={(v) => setForm({ ...form, examId: v })}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="Chọn đề" /></SelectTrigger>
+              <SelectContent>
+                {exams.data?.data.filter((e) => e.status === 'published').map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.title}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Giao cho nhóm">
-            <NativeSelect value={form.groupId} onChange={(e) => setForm({ ...form, groupId: e.target.value })}>
-              <option value="">— Chọn nhóm —</option>
-              {groups.data?.data.filter((g) => g.canManage).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </NativeSelect>
+            <Select value={form.groupId} onValueChange={(v) => setForm({ ...form, groupId: v })}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="Chọn nhóm" /></SelectTrigger>
+              <SelectContent>
+                {groups.data?.data.filter((g) => g.canManage).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Mở lúc"><Input type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} /></Field>
             <Field label="Đóng lúc"><Input type="datetime-local" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} /></Field>
           </div>
           <Field label="Điều kiện mở đề (tùy chọn)" hint="Học viên phải đánh dấu đọc xong tài liệu này mới được vào thi">
-            <NativeSelect value={form.requiredDocumentId} onChange={(e) => setForm({ ...form, requiredDocumentId: e.target.value })}>
-              <option value="">— Không yêu cầu —</option>
-              {docs.data?.data.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-            </NativeSelect>
+            <Select value={toSelectValue(form.requiredDocumentId)} onValueChange={(v) => setForm({ ...form, requiredDocumentId: fromSelectValue(v) })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ANY}>— Không yêu cầu —</SelectItem>
+                {docs.data?.data.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.title}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Mã truy cập (tùy chọn)"><Input value={form.accessCode} onChange={(e) => setForm({ ...form, accessCode: e.target.value })} /></Field>
         </div>

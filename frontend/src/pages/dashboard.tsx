@@ -50,7 +50,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <PageHeader title={`Xin chào, ${user?.fullName ?? user?.email}`} description="Tổng quan hoạt động học và thi" />
+      <PageHeader breadcrumbs={[]} title={`Xin chào, ${user?.fullName ?? user?.email}`} description="Tổng quan hoạt động học và thi" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat icon={BookOpen} label="Tài liệu" value={documents.data?.data.length ?? '…'} to="/documents" />
         {isStaff ? (

@@ -51,7 +51,7 @@ export default function ResultPage() {
   if (!r.visible) {
     return (
       <div>
-        <PageHeader title="Kết quả" />
+        <PageHeader breadcrumbs={[{ label: 'Bài thi của tôi', to: '/my-exams' }, { label: 'Kết quả' }]} backTo="/my-exams" title="Kết quả" />
         <Alert><AlertTitle>Bạn đã nộp bài thành công</AlertTitle><AlertDescription>{r.message}</AlertDescription></Alert>
         <Button className="mt-4" variant="outline" asChild><Link to="/my-exams">Quay lại</Link></Button>
       </div>
@@ -62,10 +62,7 @@ export default function ResultPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Kết quả bài làm"
-        actions={<Button variant="outline" asChild><Link to="/my-exams">Quay lại</Link></Button>}
-      />
+      <PageHeader breadcrumbs={[{ label: 'Bài thi của tôi', to: '/my-exams' }, { label: 'Kết quả' }]} backTo="/my-exams" title="Kết quả bài làm" />
       <Card className="mb-6">
         <CardContent className="flex flex-wrap items-center gap-6">
           <div>

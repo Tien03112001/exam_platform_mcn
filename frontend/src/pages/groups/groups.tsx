@@ -33,7 +33,7 @@ export default function GroupsPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Nhóm / Lớp' }]}
         title="Nhóm / Lớp"
         description={user?.role === 'admin' ? 'Tạo nhóm, phân công Người ra đề và thêm học viên' : 'Các nhóm bạn tham gia'}
         actions={user?.role === 'admin' && <Button onClick={() => setOpen(true)}><Plus /> Tạo nhóm</Button>}

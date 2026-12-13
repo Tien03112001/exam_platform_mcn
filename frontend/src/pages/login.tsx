@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 
 const DEMO = [
   { label: 'Admin', email: 'admin@example.com', password: 'Admin@123' },
@@ -58,7 +59,8 @@ export default function LoginPage() {
             </div>
             <Button type="submit" disabled={loading}>{loading ? 'Đang đăng nhập...' : 'Đăng nhập'}</Button>
           </form>
-          <div className="mt-6 border-t pt-4">
+          <Separator className="my-6" />
+          <div>
             <p className="mb-2 text-xs text-muted-foreground">Tài khoản demo (sau khi chạy seeder):</p>
             <div className="flex flex-wrap gap-2">
               {DEMO.map((d) => (

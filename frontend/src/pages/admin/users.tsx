@@ -8,7 +8,8 @@ import { PageHeader, Field } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SELECT_ANY, fromSelectValue, toSelectValue } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -34,7 +35,7 @@ export default function UsersPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Người dùng' }]}
         title="Người dùng"
         description="Admin tạo tài khoản và phân vai trò"
         actions={
@@ -49,12 +50,15 @@ export default function UsersPage() {
           <div className="mb-4 flex gap-2">
             <Input placeholder="Tìm theo tên hoặc email" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} className="max-w-xs" />
             <div className="w-44">
-              <NativeSelect value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="">Tất cả vai trò</option>
-                <option value="admin">Admin</option>
-                <option value="teacher">Người ra đề</option>
-                <option value="student">Học viên</option>
-              </NativeSelect>
+              <Select value={toSelectValue(role)} onValueChange={(v) => setRole(fromSelectValue(v))}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SELECT_ANY}>Tất cả vai trò</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="teacher">Người ra đề</SelectItem>
+                  <SelectItem value="student">Học viên</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <Table>
@@ -118,11 +122,14 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           <Field label="Email"><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự"><Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
           <Field label="Vai trò">
-            <NativeSelect value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
-              <option value="student">Học viên</option>
-              <option value="teacher">Người ra đề</option>
-              <option value="admin">Admin</option>
-            </NativeSelect>
+            <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as Role })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="student">Học viên</SelectItem>
+                <SelectItem value="teacher">Người ra đề</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
           </Field>
         </div>
         <DialogFooter><Button onClick={() => create.mutate()} disabled={create.isPending}>Tạo</Button></DialogFooter>

@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Download } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -35,6 +35,9 @@ const EVENT_LABEL: Record<string, string> = { tab_hidden: 'Rời tab', fullscree
 
 export default function SessionDetailPage() {
   const { id } = useParams()
+  // ?tab=results: quay lại đúng tab sau khi chấm bài
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') ?? 'monitor'
   const session = useQuery({ queryKey: ['session', id], queryFn: () => api.get<{ data: { title: string; startsAt: string; endsAt: string; exam: { title: string }; group: { name: string } } }>(`/sessions/${id}`) })
   const monitor = useQuery({ queryKey: ['monitor', id], queryFn: () => api.get<{ data: Monitor[] }>(`/sessions/${id}/monitor`), refetchInterval: 5000 })
   const report = useQuery({ queryKey: ['report', id], queryFn: () => api.get<{ data: Report }>(`/sessions/${id}/report`) })
@@ -44,12 +47,12 @@ export default function SessionDetailPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Kỳ thi', to: '/sessions' }, { label: s?.title ?? 'Kỳ thi' }]} backTo="/sessions"
         title={s?.title ?? 'Kỳ thi'}
         description={s ? `${s.exam.title} · ${s.group.name} · ${formatDateTime(s.startsAt)} → ${formatDateTime(s.endsAt)}` : undefined}
         actions={<Button variant="outline" onClick={() => api.download(`/sessions/${id}/export`, `bang-diem-${id}.csv`)}><Download /> Xuất bảng điểm</Button>}
       />
-      <Tabs defaultValue="monitor">
+      <Tabs value={tab} onValueChange={(v) => setParams({ tab: v }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="monitor">Theo dõi trực tiếp</TabsTrigger>
           <TabsTrigger value="results" onClick={() => report.refetch()}>Kết quả & chấm bài</TabsTrigger>

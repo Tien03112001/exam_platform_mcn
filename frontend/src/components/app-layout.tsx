@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { BookOpen, ClipboardList, FileQuestion, GraduationCap, LayoutDashboard, LogOut, NotebookPen, Users, UsersRound } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import { ROLE_LABEL, type Role } from '@/lib/types'
 
@@ -24,7 +25,7 @@ export default function AppLayout() {
   return (
     <div className="flex min-h-screen bg-muted/30">
       <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r bg-background">
-        <div className="flex items-center gap-2 border-b px-5 py-4">
+        <div className="flex items-center gap-2 px-5 py-4">
           <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <GraduationCap className="size-4" />
           </div>
@@ -33,6 +34,7 @@ export default function AppLayout() {
             <div className="text-xs text-muted-foreground">Thi trực tuyến & Học liệu</div>
           </div>
         </div>
+        <Separator />
         <nav className="flex-1 space-y-1 p-3">
           {NAV.filter((n) => n.roles.includes(user.role)).map((n) => (
             <NavLink
@@ -51,7 +53,8 @@ export default function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t p-3">
+        <Separator />
+        <div className="p-3">
           <div className="mb-2 px-2">
             <div className="truncate text-sm font-medium">{user.fullName ?? user.email}</div>
             <div className="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</div>

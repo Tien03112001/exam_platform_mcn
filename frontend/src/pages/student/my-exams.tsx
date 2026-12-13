@@ -51,7 +51,7 @@ export default function MyExamsPage() {
 
   return (
     <div>
-      <PageHeader title="Bài thi của tôi" description="Luyện tập và kiểm tra được giao cho nhóm của bạn" />
+      <PageHeader breadcrumbs={[{ label: 'Bài thi của tôi' }]} title="Bài thi của tôi" description="Luyện tập và kiểm tra được giao cho nhóm của bạn" />
       {!isLoading && data?.data.length === 0 && <EmptyState>Chưa có bài thi nào được giao.</EmptyState>}
       <div className="grid gap-4 md:grid-cols-2">
         {data?.data.map((s) => {

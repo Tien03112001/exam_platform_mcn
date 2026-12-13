@@ -12,6 +12,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Separator } from '@/components/ui/separator'
+import { Skeleton } from '@/components/ui/skeleton'
 
 interface PaperQuestion {
   index: number
@@ -163,7 +167,13 @@ export default function TakeExamPage() {
     }
   }, [id, flush])
 
-  if (!data) return <div className="p-10 text-center text-muted-foreground">Đang tải đề...</div>
+  if (!data)
+    return (
+      <div className="mx-auto grid max-w-6xl gap-6 p-6 lg:grid-cols-[1fr_260px]" aria-label="Đang tải đề">
+        <Skeleton className="h-96" />
+        <Skeleton className="h-64" />
+      </div>
+    )
 
   const q = data.questions[current]
   const value = answers[q.questionId] ?? []
@@ -206,34 +216,35 @@ export default function TakeExamPage() {
             <p className="text-base whitespace-pre-line select-none">{q.content}</p>
 
             {(q.type === 'single' || q.type === 'true_false') && (
-              <div className="grid gap-2">
+              <RadioGroup value={value[0] ?? ''} onValueChange={(v) => setAnswer(q.questionId, [v])} className="gap-2">
                 {q.options.map((o) => (
-                  <button
+                  <Label
                     key={o.id}
-                    onClick={() => setAnswer(q.questionId, [o.id])}
-                    className={cn('flex items-center gap-3 rounded-md border p-3 text-left text-sm transition-colors hover:bg-accent', value[0] === o.id && 'border-primary bg-accent')}
+                    htmlFor={`opt-${q.questionId}-${o.id}`}
+                    className={cn('cursor-pointer gap-3 rounded-md border p-3 font-normal leading-normal transition-colors hover:bg-accent', value[0] === o.id && 'border-primary bg-accent')}
                   >
-                    <span className={cn('flex size-6 items-center justify-center rounded-full border text-xs', value[0] === o.id && 'border-primary bg-primary text-primary-foreground')}>{o.id}</span>
-                    {o.text}
-                  </button>
+                    <RadioGroupItem id={`opt-${q.questionId}-${o.id}`} value={o.id} />
+                    <span className="font-medium">{o.id}.</span> {o.text}
+                  </Label>
                 ))}
-              </div>
+              </RadioGroup>
             )}
             {q.type === 'multiple' && (
               <div className="grid gap-2">
                 <p className="text-xs text-muted-foreground">Chọn tất cả đáp án đúng</p>
                 {q.options.map((o) => (
-                  <label key={o.id} className={cn('flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm hover:bg-accent', value.includes(o.id) && 'border-primary bg-accent')}>
+                  <Label key={o.id} className={cn('cursor-pointer gap-3 rounded-md border p-3 font-normal leading-normal hover:bg-accent', value.includes(o.id) && 'border-primary bg-accent')}>
                     <Checkbox checked={value.includes(o.id)} onCheckedChange={(v) => setAnswer(q.questionId, v ? [...value, o.id] : value.filter((x) => x !== o.id))} />
                     <span className="font-medium">{o.id}.</span> {o.text}
-                  </label>
+                  </Label>
                 ))}
               </div>
             )}
             {q.type === 'short' && <Input value={value[0] ?? ''} onChange={(e) => setAnswer(q.questionId, [e.target.value])} placeholder="Nhập câu trả lời" />}
             {q.type === 'essay' && <Textarea rows={10} value={value[0] ?? ''} onChange={(e) => setAnswer(q.questionId, [e.target.value])} placeholder="Trình bày câu trả lời" />}
 
-            <div className="flex justify-between border-t pt-4">
+            <Separator />
+            <div className="flex justify-between">
               <Button variant="outline" disabled={current === 0} onClick={() => setCurrent(current - 1)}>Câu trước</Button>
               <Button variant="outline" disabled={current === data.questions.length - 1} onClick={() => setCurrent(current + 1)}>Câu sau</Button>
             </div>
@@ -247,18 +258,17 @@ export default function TakeExamPage() {
               {data.questions.map((x, i) => {
                 const done = (answers[x.questionId] ?? []).some((v) => v.trim())
                 return (
-                  <button
+                  <Button
                     key={x.questionId}
+                    size="sm"
+                    variant={done ? 'default' : 'outline'}
+                    aria-current={i === current ? 'step' : undefined}
                     onClick={() => setCurrent(i)}
-                    className={cn(
-                      'relative flex h-9 items-center justify-center rounded-md border text-sm',
-                      done && 'border-primary bg-primary text-primary-foreground',
-                      i === current && 'ring-2 ring-ring'
-                    )}
+                    className={cn('relative h-9', i === current && 'ring-2 ring-ring ring-offset-1')}
                   >
                     {x.index}
                     {flagged.has(x.index) && <Flag className="absolute -top-1 -right-1 size-3 fill-warning text-warning" />}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
