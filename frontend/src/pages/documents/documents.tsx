@@ -18,13 +18,16 @@ import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
 
 const ICON = { file: FileText, video: Video, link: Link2 }
 
 export default function DocumentsPage() {
   const { user } = useAuth()
   const isStaff = user?.role !== 'student'
-  const [scope, setScope] = useState(isStaff ? 'mine' : 'all')
+  const isAdmin = user?.role === 'admin'
+  // Admin mặc định xem tất cả tài liệu; Người ra đề mặc định xem tài liệu của mình
+  const [scope, setScope] = useState(isAdmin || !isStaff ? 'all' : 'mine')
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
@@ -37,7 +40,7 @@ export default function DocumentsPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Học liệu' }]}
         title="Học liệu"
         description={isStaff ? 'Tải lên, chia sẻ tài liệu và theo dõi lượt xem' : 'Tài liệu được chia sẻ cho bạn'}
         actions={isStaff && <Button onClick={() => setOpen(true)}><Upload /> Tải tài liệu lên</Button>}
@@ -46,6 +49,7 @@ export default function DocumentsPage() {
         {isStaff && (
           <Tabs value={scope} onValueChange={setScope}>
             <TabsList>
+              {isAdmin && <TabsTrigger value="all">Tất cả</TabsTrigger>}
               <TabsTrigger value="mine">Của tôi</TabsTrigger>
               <TabsTrigger value="shared">Được chia sẻ</TabsTrigger>
             </TabsList>
@@ -140,8 +144,8 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
           <Field label="Tiêu đề"><Input value={form.title} placeholder={file?.name} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
           <Field label="Mô tả"><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
           <Field label="Tag" hint="Cách nhau bởi dấu phẩy, ví dụ: chuong-1, an-toan"><Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} /></Field>
-          <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.allowDownload} onCheckedChange={(v) => setForm({ ...form, allowDownload: !!v })} /> Cho phép tải về (khi chia sẻ có bật quyền tải)</label>
-          <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.watermark} onCheckedChange={(v) => setForm({ ...form, watermark: !!v })} /> Hiển thị watermark tên người xem</label>
+          <Label className="font-normal"><Checkbox checked={form.allowDownload} onCheckedChange={(v) => setForm({ ...form, allowDownload: !!v })} /> Cho phép tải về (khi chia sẻ có bật quyền tải)</Label>
+          <Label className="font-normal"><Checkbox checked={form.watermark} onCheckedChange={(v) => setForm({ ...form, watermark: !!v })} /> Hiển thị watermark tên người xem</Label>
           {progress !== null && <Progress value={progress} />}
         </div>
         <DialogFooter>

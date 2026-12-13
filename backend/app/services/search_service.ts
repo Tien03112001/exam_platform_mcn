@@ -111,7 +111,28 @@ class SearchService {
         size: 200,
         query: {
           bool: {
-            must: [{ multi_match: { query, fields: ['title^2', 'content'], fuzziness: 'AUTO' } }],
+            must: [
+              {
+                bool: {
+                  should: [
+                    // Khớp nguyên cụm: điểm cao nhất
+                    { multi_match: { query, fields: ['title^2', 'content'], type: 'phrase', slop: 2, boost: 5 } },
+                    // Khớp từng từ: phải có ít nhất 75% số từ; chỉ cho sai chính tả với từ từ 4 ký tự
+                    {
+                      multi_match: {
+                        query,
+                        fields: ['title^2', 'content'],
+                        operator: 'or',
+                        minimum_should_match: '75%',
+                        fuzziness: 'AUTO:4,7',
+                        prefix_length: 1,
+                      },
+                    },
+                  ],
+                  minimum_should_match: 1,
+                },
+              },
+            ],
             filter: must as any,
           },
         },

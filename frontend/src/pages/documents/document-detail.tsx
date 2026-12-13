@@ -13,10 +13,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Label } from '@/components/ui/label'
 
 interface DocumentDetail {
   id: number
@@ -104,7 +105,7 @@ export default function DocumentDetailPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Học liệu', to: '/documents' }, { label: doc.title }]} backTo="/documents"
         title={doc.title}
         description={`${doc.owner.fullName}${doc.version ? ` · ${doc.version.fileName} (${formatBytes(doc.version.size)}) · phiên bản ${doc.version.versionNo}` : ''}`}
         actions={
@@ -201,13 +202,15 @@ function SharePanel({ documentId }: { documentId: number }) {
       <CardContent className="space-y-4">
         <div className="grid items-end gap-3 md:grid-cols-4">
           <Field label="Nhóm">
-            <NativeSelect value={form.groupId} onChange={(e) => setForm({ ...form, groupId: e.target.value })}>
-              <option value="">— Chọn nhóm —</option>
-              {groups.data?.data.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </NativeSelect>
+            <Select value={form.groupId} onValueChange={(v) => setForm({ ...form, groupId: v })}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="Chọn nhóm" /></SelectTrigger>
+              <SelectContent>
+                {groups.data?.data.map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Hết hạn (tùy chọn)"><Input type="datetime-local" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} /></Field>
-          <label className="flex h-9 items-center gap-2 text-sm"><Checkbox checked={form.canDownload} onCheckedChange={(v) => setForm({ ...form, canDownload: !!v })} /> Cho tải về</label>
+          <Label className="h-9 font-normal"><Checkbox checked={form.canDownload} onCheckedChange={(v) => setForm({ ...form, canDownload: !!v })} /> Cho tải về</Label>
           <Button disabled={!form.groupId} onClick={() => add.mutate()}><Share2 /> Chia sẻ</Button>
         </div>
         <Table>

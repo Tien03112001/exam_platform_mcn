@@ -49,24 +49,34 @@ class StorageService {
     }
   }
 
+  private relativeUrl = env.get('S3_PUBLIC_RELATIVE_URL') ?? false
+
+  /** Bỏ phần origin nếu bật S3_PUBLIC_RELATIVE_URL: trình duyệt gọi /bucket/key trên origin hiện tại */
+  private toPublic(url: string) {
+    if (!this.relativeUrl) return url
+    const u = new URL(url)
+    return `${u.pathname}${u.search}`
+  }
+
   /** URL để trình duyệt upload thẳng lên S3/MinIO */
-  presignedUpload(key: string, contentType: string, expiresIn = 900) {
-    return getSignedUrl(
+  async presignedUpload(key: string, contentType: string, expiresIn = 900) {
+    const url = await getSignedUrl(
       this.publicClient,
       new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType }),
       { expiresIn }
     )
+    return this.toPublic(url)
   }
 
   /** URL tải/xem file có thời hạn */
-  presignedDownload(
+  async presignedDownload(
     key: string,
     options: { expiresIn?: number; fileName?: string; inline?: boolean } = {}
   ) {
     const disposition = options.fileName
       ? `${options.inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(options.fileName)}`
       : undefined
-    return getSignedUrl(
+    const url = await getSignedUrl(
       this.publicClient,
       new GetObjectCommand({
         Bucket: this.bucket,
@@ -75,6 +85,7 @@ class StorageService {
       }),
       { expiresIn: options.expiresIn ?? 600 }
     )
+    return this.toPublic(url)
   }
 
   async put(key: string, body: Buffer | string | Readable, contentType?: string) {

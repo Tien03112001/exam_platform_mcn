@@ -39,7 +39,6 @@ export default class DocumentsController {
     const query = Document.query()
       .preload('owner')
       .preload('currentVersion')
-      .orderBy('updated_at', 'desc')
 
     if (scope === 'mine') query.where('owner_id', user.id)
     else if (!user.isAdmin || scope === 'shared') {
@@ -50,9 +49,13 @@ export default class DocumentsController {
     if (tag) query.whereRaw('tags \\? ?', [tag])
     if (q) {
       const hits = await search.search('document', q)
-      if (hits) query.whereIn('id', hits)
-      else query.where((w) => w.whereILike('title', `%${q}%`).orWhereILike('description', `%${q}%`))
+      if (hits) {
+        // Giữ thứ tự theo độ liên quan mà OpenSearch trả về
+        query.whereIn('id', hits)
+        if (hits.length) query.orderByRaw('array_position(?::int[], id)', [hits])
+      } else query.where((w) => w.whereILike('title', `%${q}%`).orWhereILike('description', `%${q}%`))
     }
+    query.orderBy('updated_at', 'desc')
 
     const documents = await query.limit(200)
     const views = await DocumentView.query()

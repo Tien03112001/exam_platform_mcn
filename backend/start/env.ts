@@ -35,6 +35,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // S3 / MinIO
   S3_ENDPOINT: Env.schema.string.optional(),
   S3_PUBLIC_ENDPOINT: Env.schema.string.optional(),
+  // true: trả URL ký sẵn dạng đường dẫn tương đối (/bucket/key) để trình duyệt gọi qua gateway cùng origin
+  S3_PUBLIC_RELATIVE_URL: Env.schema.boolean.optional(),
   S3_REGION: Env.schema.string(),
   S3_BUCKET: Env.schema.string(),
   S3_ACCESS_KEY: Env.schema.string(),

@@ -46,6 +46,7 @@ export default class GradingController {
     return {
       data: {
         attemptId: attempt.id,
+        session: { id: attempt.examSession.id, title: attempt.examSession.title },
         student: { fullName: attempt.user.fullName, email: attempt.user.email },
         status: attempt.status,
         score: attempt.score,
