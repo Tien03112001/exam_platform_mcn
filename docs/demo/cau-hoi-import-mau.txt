@@ -1,0 +1,33 @@
+Câu 1: Giao thức nào dùng để truyền thư điện tử giữa các máy chủ?
+A. HTTP
+*B. SMTP
+C. FTP
+D. SNMP
+Giải thích: SMTP (Simple Mail Transfer Protocol) dùng cổng 25.
+Mức độ: dễ
+Tag: chuong-4, mang
+
+Câu 2: Những biện pháp nào giúp bảo vệ mật khẩu người dùng khi lưu trong cơ sở dữ liệu?
+*A. Băm mật khẩu bằng bcrypt hoặc argon2
+*B. Thêm salt ngẫu nhiên cho từng mật khẩu
+C. Mã hóa Base64
+D. Lưu dạng văn bản thô để dễ khôi phục
+Mức độ: trung bình
+Tag: chuong-2, mat-ma
+Điểm: 2
+
+Câu 3: Tường lửa (firewall) ngăn chặn được mọi loại tấn công mạng.
+A. Đúng
+*B. Sai
+Mức độ: dễ
+Tag: chuong-4
+
+Câu 4: Viết tắt tiếng Anh của "Hệ thống phát hiện xâm nhập" là gì?
+Đáp án: IDS
+Mức độ: dễ
+Tag: chuong-1
+
+Câu 5: Trình bày các bước xử lý khi phát hiện một máy tính trong mạng nội bộ bị nhiễm ransomware.
+Mức độ: khó
+Tag: chuong-5, tu-luan
+Điểm: 3

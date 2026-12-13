@@ -42,21 +42,44 @@ docker compose up -d --build
 
 | Dịch vụ | Địa chỉ |
 |---|---|
-| Web | http://localhost:8080 |
-| API | http://localhost:3333/health |
-| MinIO console | http://localhost:9001 (minioadmin / minioadmin) |
-| RabbitMQ UI | http://localhost:15672 (guest / guest) |
-| OpenSearch | http://localhost:9200 |
+| Web | http://localhost:18080 |
+| API | http://localhost:18333/health |
+| MinIO console | http://localhost:18901 (minioadmin / minioadmin) |
+| RabbitMQ UI | http://localhost:18672 (guest / guest) |
+| OpenSearch | http://localhost:18920 |
 
-Dịch vụ `migrate` tự chạy migration và nạp dữ liệu demo:
+Dịch vụ `migrate` tự chạy migration rồi nạp dữ liệu. Với database trống, `00_snapshot_seeder` khôi phục toàn bộ **snapshot dữ liệu** (xem mục dưới); nếu không có snapshot thì `main_seeder` tạo dữ liệu demo tối thiểu.
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
 | Admin | admin@example.com | Admin@123 |
-| Người ra đề | teacher@example.com | Teacher@123 |
-| Học viên | student1@example.com … student5@example.com | Student@123 |
+| Người ra đề | teacher@example.com, teacher2@example.com … teacher4@example.com | Teacher@123 |
+| Học viên | student1@example.com … student5@example.com, hv001@example.com … hv080@example.com | Student@123 |
 
-> Khi triển khai thật: đổi `APP_KEY`, mật khẩu PostgreSQL/MinIO/RabbitMQ, và `S3_PUBLIC_ENDPOINT` thành domain công khai của MinIO.
+### Snapshot dữ liệu
+
+Toàn bộ dữ liệu demo (người dùng, nhóm, học liệu, câu hỏi, đề, kỳ thi, bài làm, log giám sát) và file trên MinIO được lưu trong `backend/database/snapshot/`:
+
+| File | Nội dung |
+|---|---|
+| `data.json` | Dữ liệu 14 bảng, giữ nguyên `id` (không gồm `auth_access_tokens`) |
+| `storage/` | File trong bucket MinIO: học liệu, bản PDF xem trước, file import |
+
+- **Khôi phục:** tự động khi `docker compose up` trên database trống (volume `pgdata` mới). Seeder chèn dữ liệu, đặt lại sequence, tải file lên MinIO và đánh chỉ mục OpenSearch. Database đã có người dùng thì bỏ qua. Tắt bằng biến `SEED_SNAPSHOT=0`.
+- **Chụp lại từ dữ liệu hiện tại:**
+
+  ```bash
+  bash deploy/snapshot/export.sh
+  docker compose build migrate api worker
+  ```
+
+- **Làm lại từ đầu** (xóa toàn bộ dữ liệu hiện có rồi khôi phục snapshot):
+
+  ```bash
+  docker compose down -v && docker compose up -d --build
+  ```
+
+> Khi triển khai thật: đổi `APP_KEY`, mật khẩu PostgreSQL/MinIO/RabbitMQ, và không dùng snapshot dữ liệu demo (`SEED_SNAPSHOT=0`).
 
 ## Chạy khi phát triển (không Docker cho code)
 

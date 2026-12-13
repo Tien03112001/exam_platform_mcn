@@ -106,7 +106,10 @@ export default defineConfig({
   | the production build.
   |
   */
-  metaFiles: [],
+  metaFiles: [
+    // Dữ liệu snapshot cho 00_snapshot_seeder (JSON + file MinIO)
+    { pattern: 'database/snapshot/**', reloadServer: false },
+  ],
 
   hooks: {
     init: [
