@@ -58,6 +58,8 @@ export interface Question {
   version: number
   sourceDocumentId: number | null
   sourceRef: string | null
+  ownerId: number
+  owner?: { id: number; fullName: string | null; email: string }
 }
 
 export interface BlueprintRule {

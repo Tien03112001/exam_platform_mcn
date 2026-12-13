@@ -9,8 +9,10 @@ import { examQuestionsValidator, examValidator, updateExamValidator } from '#val
 /** Đề thi: đề cố định (chọn câu) hoặc đề theo ma trận (bốc ngẫu nhiên) */
 export default class ExamsController {
   async index({ auth }: HttpContext) {
+    const user = auth.getUserOrFail()
+    // Admin xem toàn bộ đề; Người ra đề chỉ xem đề của mình
     const exams = await Exam.query()
-      .where('owner_id', auth.user!.id)
+      .if(!user.isAdmin, (w) => w.where('owner_id', user.id))
       .withCount('questions', (q) => q.as('questionCount'))
       .orderBy('updated_at', 'desc')
     return {
@@ -66,8 +68,8 @@ export default class ExamsController {
     const exam = await Exam.findOrFail(params.id)
     access.assertOwner(user, exam.ownerId)
     const { questions } = await request.validateUsing(examQuestionsValidator)
+    // Ngân hàng dùng chung: được dùng câu của mọi Người ra đề
     const owned = await Question.query()
-      .where('owner_id', exam.ownerId)
       .whereIn(
         'id',
         questions.map((q) => q.questionId)

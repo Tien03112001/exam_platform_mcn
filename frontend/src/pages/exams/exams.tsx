@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
@@ -34,7 +34,7 @@ export default function ExamsPage() {
 
   return (
     <div>
-      <PageHeader title="Đề thi" description="Đề cố định hoặc đề theo ma trận (bốc ngẫu nhiên từ ngân hàng)" actions={<Button onClick={() => setOpen(true)}><Plus /> Tạo đề</Button>} />
+      <PageHeader breadcrumbs={[{ label: 'Đề thi' }]} title="Đề thi" description="Đề cố định hoặc đề theo ma trận (bốc ngẫu nhiên từ ngân hàng)" actions={<Button onClick={() => setOpen(true)}><Plus /> Tạo đề</Button>} />
       {!isLoading && data?.data.length === 0 && <EmptyState>Chưa có đề thi.</EmptyState>}
       <div className="grid gap-3">
         {data?.data.map((e) => (
@@ -61,16 +61,22 @@ export default function ExamsPage() {
           <DialogHeader><DialogTitle>Tạo đề mới</DialogTitle></DialogHeader>
           <Field label="Tên đề"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
           <Field label="Chế độ" hint="Luyện tập: làm nhiều lần, xem lời giải ngay. Kiểm tra: kiểm soát chặt.">
-            <NativeSelect value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
-              <option value="exam">Kiểm tra / Thi</option>
-              <option value="practice">Luyện tập</option>
-            </NativeSelect>
+            <Select value={form.mode} onValueChange={(v) => setForm({ ...form, mode: v })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="exam">Kiểm tra / Thi</SelectItem>
+                <SelectItem value="practice">Luyện tập</SelectItem>
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Cách lấy câu hỏi">
-            <NativeSelect value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              <option value="fixed">Đề cố định — tự chọn từng câu</option>
-              <option value="blueprint">Theo ma trận — bốc ngẫu nhiên theo tag/mức độ</option>
-            </NativeSelect>
+            <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fixed">Đề cố định — tự chọn từng câu</SelectItem>
+                <SelectItem value="blueprint">Theo ma trận — bốc ngẫu nhiên theo tag/mức độ</SelectItem>
+              </SelectContent>
+            </Select>
           </Field>
           <DialogFooter><Button disabled={!form.title || create.isPending} onClick={() => create.mutate()}>Tạo và cấu hình</Button></DialogFooter>
         </DialogContent>

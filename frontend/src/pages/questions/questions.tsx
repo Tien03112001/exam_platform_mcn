@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CheckCheck, FileUp, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
 import { DIFFICULTY_LABEL, QUESTION_TYPE_LABEL, type Paginated, type Question } from '@/lib/types'
 import { EmptyState, PageHeader } from '@/components/page-header'
 import { StatusBadge } from '@/components/status-badge'
@@ -10,7 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SELECT_ANY, fromSelectValue, toSelectValue } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -18,7 +20,10 @@ import { QuestionFormDialog } from './question-form'
 
 export default function QuestionsPage() {
   const qc = useQueryClient()
-  const [filters, setFilters] = useState({ q: '', status: '', type: '', difficulty: '', tag: '' })
+  const { user } = useAuth()
+  // Ngân hàng dùng chung: ai cũng xem được, chỉ người tạo và admin được sửa/xóa/đổi trạng thái
+  const canEdit = (q: Question) => user?.role === 'admin' || q.ownerId === user?.id
+  const [filters, setFilters] = useState({ q: '', owner: '', status: '', type: '', difficulty: '', tag: '' })
   const [applied, setApplied] = useState(filters)
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<number[]>([])
@@ -43,9 +48,9 @@ export default function QuestionsPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Ngân hàng câu hỏi' }]}
         title="Ngân hàng câu hỏi"
-        description="Tạo câu hỏi, import từ Word, gắn tag và liên kết tài liệu nguồn"
+        description="Ngân hàng dùng chung cho mọi Người ra đề: tạo câu hỏi, import từ Word, gắn tag và liên kết tài liệu nguồn"
         actions={
           <>
             <Button variant="outline" onClick={() => setImporting(true)}><FileUp /> Import từ Word</Button>
@@ -56,24 +61,40 @@ export default function QuestionsPage() {
       <Card>
         <CardContent>
           <form
-            className="mb-4 grid gap-2 md:grid-cols-6"
+            className="mb-4 grid gap-2 md:grid-cols-4 xl:grid-cols-7"
             onSubmit={(e) => { e.preventDefault(); setApplied(filters); setPage(1) }}
           >
             <Input className="md:col-span-2" placeholder="Tìm nội dung" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
-            <NativeSelect value={filters.type} onChange={(e) => setFilters({ ...filters, type: e.target.value })}>
-              <option value="">Mọi loại</option>
-              {Object.entries(QUESTION_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </NativeSelect>
-            <NativeSelect value={filters.difficulty} onChange={(e) => setFilters({ ...filters, difficulty: e.target.value })}>
-              <option value="">Mọi mức độ</option>
-              {Object.entries(DIFFICULTY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </NativeSelect>
-            <NativeSelect value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
-              <option value="">Nháp + Sẵn sàng</option>
-              <option value="draft">Nháp</option>
-              <option value="ready">Sẵn sàng</option>
-              <option value="archived">Lưu trữ</option>
-            </NativeSelect>
+            <Select value={toSelectValue(filters.owner)} onValueChange={(v) => setFilters({ ...filters, owner: fromSelectValue(v) })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ANY}>Tất cả người tạo</SelectItem>
+                <SelectItem value="mine">Câu của tôi</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={toSelectValue(filters.type)} onValueChange={(v) => setFilters({ ...filters, type: fromSelectValue(v) })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ANY}>Mọi loại</SelectItem>
+                {Object.entries(QUESTION_TYPE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={toSelectValue(filters.difficulty)} onValueChange={(v) => setFilters({ ...filters, difficulty: fromSelectValue(v) })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ANY}>Mọi mức độ</SelectItem>
+                {Object.entries(DIFFICULTY_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={toSelectValue(filters.status)} onValueChange={(v) => setFilters({ ...filters, status: fromSelectValue(v) })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ANY}>Nháp + Sẵn sàng</SelectItem>
+                <SelectItem value="draft">Nháp</SelectItem>
+                <SelectItem value="ready">Sẵn sàng</SelectItem>
+                <SelectItem value="archived">Lưu trữ</SelectItem>
+              </SelectContent>
+            </Select>
             <div className="flex gap-2">
               <Input placeholder="tag" value={filters.tag} onChange={(e) => setFilters({ ...filters, tag: e.target.value })} />
               <Button size="icon" variant="outline" type="submit"><Search /></Button>
@@ -92,10 +113,10 @@ export default function QuestionsPage() {
           <div className="divide-y">
             {data?.data.map((q) => (
               <div key={q.id} className="flex items-start gap-3 py-3">
-                <Checkbox className="mt-1" checked={selected.includes(q.id)} onCheckedChange={(v) => setSelected(v ? [...selected, q.id] : selected.filter((x) => x !== q.id))} />
+                <Checkbox className="mt-1" disabled={!canEdit(q)} checked={selected.includes(q.id)} onCheckedChange={(v) => setSelected(v ? [...selected, q.id] : selected.filter((x) => x !== q.id))} />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-muted-foreground">#{q.id} · v{q.version}</span>
+                    <span className="text-xs text-muted-foreground">#{q.id} · v{q.version} · {q.ownerId === user?.id ? 'Của tôi' : (q.owner?.fullName ?? q.owner?.email ?? 'Người khác')}</span>
                     <Badge variant="secondary">{QUESTION_TYPE_LABEL[q.type]}</Badge>
                     <Badge variant="outline">{DIFFICULTY_LABEL[q.difficulty]}</Badge>
                     <StatusBadge status={q.status} />
@@ -112,10 +133,12 @@ export default function QuestionsPage() {
                   )}
                   {q.type === 'short' && <p className="mt-1 text-sm text-success">Đáp án: {q.correctAnswers.join(' | ')}</p>}
                 </div>
-                <div className="flex gap-1">
-                  <Button size="icon" variant="ghost" onClick={() => setEditing(q)}><Pencil /></Button>
-                  <Button size="icon" variant="ghost" onClick={() => archive.mutate(q.id)}><Trash2 /></Button>
-                </div>
+                {canEdit(q) && (
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" aria-label="Sửa" onClick={() => setEditing(q)}><Pencil /></Button>
+                    <Button size="icon" variant="ghost" aria-label="Lưu trữ" onClick={() => archive.mutate(q.id)}><Trash2 /></Button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

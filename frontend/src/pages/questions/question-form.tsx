@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SELECT_ANY, toSelectValue } from '@/lib/utils'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const LETTERS = 'ABCDEFGH'
-type Draft = Omit<Question, 'id' | 'version'>
+type Draft = Omit<Question, 'id' | 'version' | 'ownerId' | 'owner'>
 
 const EMPTY: Draft = {
   type: 'single',
@@ -82,21 +83,30 @@ export function QuestionFormDialog({ question, onClose }: { question: Question |
         <div className="grid gap-4">
           <div className="grid gap-3 md:grid-cols-4">
             <Field label="Loại câu">
-              <NativeSelect value={form.type} onChange={(e) => setType(e.target.value as QuestionType)}>
-                {Object.entries(QUESTION_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </NativeSelect>
+              <Select value={form.type} onValueChange={(v) => setType(v as QuestionType)}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(QUESTION_TYPE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Mức độ">
-              <NativeSelect value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value as Draft['difficulty'] })}>
-                {Object.entries(DIFFICULTY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </NativeSelect>
+              <Select value={form.difficulty} onValueChange={(v) => setForm({ ...form, difficulty: v as Draft['difficulty'] })}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(DIFFICULTY_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Điểm mặc định"><Input type="number" min={0.25} step={0.25} value={form.defaultPoints} onChange={(e) => setForm({ ...form, defaultPoints: Number(e.target.value) })} /></Field>
             <Field label="Trạng thái">
-              <NativeSelect value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Draft['status'] })}>
-                <option value="draft">Nháp</option>
-                <option value="ready">Sẵn sàng</option>
-              </NativeSelect>
+              <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v as Draft['status'] })}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Nháp</SelectItem>
+                  <SelectItem value="ready">Sẵn sàng</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
           </div>
           <Field label="Nội dung câu hỏi"><Textarea rows={3} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></Field>
@@ -137,10 +147,13 @@ export function QuestionFormDialog({ question, onClose }: { question: Question |
           <Field label="Tag" hint="Dùng để lập ma trận đề, ví dụ: chuong-1, mat-ma"><Input value={tagText} onChange={(e) => setTagText(e.target.value)} /></Field>
           <div className="grid gap-3 md:grid-cols-2">
             <Field label="Tài liệu nguồn" hint="Học viên làm sai sẽ được gợi ý ôn lại tài liệu này">
-              <NativeSelect value={form.sourceDocumentId ?? ''} onChange={(e) => setForm({ ...form, sourceDocumentId: e.target.value ? Number(e.target.value) : null })}>
-                <option value="">— Không —</option>
-                {docs.data?.data.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-              </NativeSelect>
+              <Select value={toSelectValue(form.sourceDocumentId ?? '')} onValueChange={(v) => setForm({ ...form, sourceDocumentId: v === SELECT_ANY ? null : Number(v) })}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SELECT_ANY}>— Không —</SelectItem>
+                  {docs.data?.data.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Vị trí trong tài liệu"><Input placeholder="VD: Mục 2.1, trang 15" value={form.sourceRef ?? ''} onChange={(e) => setForm({ ...form, sourceRef: e.target.value })} /></Field>
           </div>

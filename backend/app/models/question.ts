@@ -4,6 +4,7 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { decimalColumn, jsonColumn } from '#models/helpers'
 import type { QuestionOption } from '#types/domain'
 import Document from '#models/document'
+import User from '#models/user'
 
 export default class Question extends QuestionSchema {
   @column(jsonColumn)
@@ -17,6 +18,9 @@ export default class Question extends QuestionSchema {
 
   @column(decimalColumn)
   declare defaultPoints: number
+
+  @belongsTo(() => User, { foreignKey: 'ownerId' })
+  declare owner: BelongsTo<typeof User>
 
   @belongsTo(() => Document, { foreignKey: 'sourceDocumentId' })
   declare sourceDocument: BelongsTo<typeof Document>

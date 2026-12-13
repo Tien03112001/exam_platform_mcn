@@ -23,9 +23,9 @@ class PaperService {
     if (exam.blueprint?.length) {
       picked = []
       const used = new Set<number>()
+      // Ngân hàng dùng chung: bốc từ toàn bộ câu "Sẵn sàng" của mọi Người ra đề
       for (const rule of exam.blueprint) {
         const query = Question.query()
-          .where('owner_id', exam.ownerId)
           .where('status', 'ready')
           .whereNotIn('id', [...used])
         if (rule.difficulty) query.where('difficulty', rule.difficulty)

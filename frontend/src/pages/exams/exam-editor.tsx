@@ -12,10 +12,12 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
-import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SELECT_ANY, fromSelectValue, toSelectValue } from '@/lib/utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Label } from '@/components/ui/label'
 
 type Picked = { questionId: number; points: number; content: string; type: Question['type'] }
 
@@ -83,7 +85,7 @@ export default function ExamEditorPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader breadcrumbs={[{ label: 'Đề thi', to: '/exams' }, { label: exam.title }]} backTo="/exams"
         title={exam.title}
         description={`Tổng điểm: ${total}`}
         actions={
@@ -106,22 +108,28 @@ export default function ExamEditorPage() {
               <Field label="Số lần làm"><Input type="number" min={1} value={exam.maxAttempts} onChange={(e) => set({ maxAttempts: Number(e.target.value) })} /></Field>
             </div>
             <Field label="Chế độ">
-              <NativeSelect value={exam.mode} onChange={(e) => set({ mode: e.target.value as Exam['mode'] })}>
-                <option value="exam">Kiểm tra / Thi</option>
-                <option value="practice">Luyện tập</option>
-              </NativeSelect>
+              <Select value={exam.mode} onValueChange={(v) => set({ mode: v as Exam['mode'] })}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="exam">Kiểm tra / Thi</SelectItem>
+                  <SelectItem value="practice">Luyện tập</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Công bố kết quả">
-              <NativeSelect value={exam.showResult} onChange={(e) => set({ showResult: e.target.value as Exam['showResult'] })}>
-                <option value="immediately">Ngay sau khi nộp</option>
-                <option value="after_close">Sau khi kỳ thi đóng</option>
-                <option value="never">Không công bố</option>
-              </NativeSelect>
+              <Select value={exam.showResult} onValueChange={(v) => set({ showResult: v as Exam['showResult'] })}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="immediately">Ngay sau khi nộp</SelectItem>
+                  <SelectItem value="after_close">Sau khi kỳ thi đóng</SelectItem>
+                  <SelectItem value="never">Không công bố</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <Field label="Điểm đạt (tùy chọn)"><Input type="number" value={exam.passScore ?? ''} onChange={(e) => set({ passScore: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={exam.shuffleQuestions} onCheckedChange={(v) => set({ shuffleQuestions: !!v })} /> Trộn thứ tự câu hỏi</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={exam.shuffleOptions} onCheckedChange={(v) => set({ shuffleOptions: !!v })} /> Trộn thứ tự phương án</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={exam.showAnswers} onCheckedChange={(v) => set({ showAnswers: !!v })} /> Cho xem đáp án và lời giải</label>
+            <Label className="font-normal"><Checkbox checked={exam.shuffleQuestions} onCheckedChange={(v) => set({ shuffleQuestions: !!v })} /> Trộn thứ tự câu hỏi</Label>
+            <Label className="font-normal"><Checkbox checked={exam.shuffleOptions} onCheckedChange={(v) => set({ shuffleOptions: !!v })} /> Trộn thứ tự phương án</Label>
+            <Label className="font-normal"><Checkbox checked={exam.showAnswers} onCheckedChange={(v) => set({ showAnswers: !!v })} /> Cho xem đáp án và lời giải</Label>
           </CardContent>
         </Card>
 
@@ -151,10 +159,13 @@ export default function ExamEditorPage() {
                         <TableRow key={i}>
                           <TableCell><Input placeholder="chuong-1, chuong-2" value={(r.tags ?? []).join(', ')} onChange={(e) => setRule(i, { tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></TableCell>
                           <TableCell>
-                            <NativeSelect value={r.difficulty ?? ''} onChange={(e) => setRule(i, { difficulty: (e.target.value || undefined) as BlueprintRule['difficulty'] })}>
-                              <option value="">Bất kỳ</option>
-                              {Object.entries(DIFFICULTY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                            </NativeSelect>
+                            <Select value={toSelectValue(r.difficulty ?? '')} onValueChange={(v) => setRule(i, { difficulty: (fromSelectValue(v) || undefined) as BlueprintRule['difficulty'] })}>
+                              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={SELECT_ANY}>Bất kỳ</SelectItem>
+                                {Object.entries(DIFFICULTY_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
                           </TableCell>
                           <TableCell><Input type="number" min={1} className="w-20" value={r.count} onChange={(e) => setRule(i, { count: Number(e.target.value) })} /></TableCell>
                           <TableCell><Input type="number" min={0.25} step={0.25} className="w-20" value={r.points} onChange={(e) => setRule(i, { points: Number(e.target.value) })} /></TableCell>
@@ -235,13 +246,13 @@ function QuestionPicker({ exclude, onClose, onPick }: { exclude: Set<number>; on
         </div>
         <div className="max-h-[50vh] space-y-1 overflow-y-auto">
           {data?.data.filter((x) => !exclude.has(x.id)).map((x) => (
-            <label key={x.id} className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-accent">
+            <Label key={x.id} className="cursor-pointer items-start gap-3 rounded-md p-2 font-normal leading-normal hover:bg-accent">
               <Checkbox className="mt-1" checked={selected.some((s) => s.id === x.id)} onCheckedChange={(v) => setSelected(v ? [...selected, x] : selected.filter((s) => s.id !== x.id))} />
               <div className="text-sm">
                 <div className="mb-0.5 flex gap-1"><Badge variant="secondary">{QUESTION_TYPE_LABEL[x.type]}</Badge><Badge variant="outline">{DIFFICULTY_LABEL[x.difficulty]}</Badge>{x.tags.map((t) => <Badge key={t} variant="outline">#{t}</Badge>)}</div>
                 {x.content}
               </div>
-            </label>
+            </Label>
           ))}
         </div>
         <DialogFooter><Button disabled={!selected.length} onClick={() => { onPick(selected); onClose() }}>Thêm {selected.length} câu</Button></DialogFooter>
